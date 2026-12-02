@@ -1,2 +1,6 @@
 # environment variables...
 .env
+
+.terraform/
+*.tfstate
+*.tfstate.backup
