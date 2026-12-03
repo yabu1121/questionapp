@@ -18,7 +18,8 @@ func NewDB(dsn string) (*sql.DB, error) {
 
 func ConnectDB(db *sql.DB, ctx context.Context) error {
 	db.SetMaxOpenConns(10)
-	db.SetMaxIdleConns(5)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxIdleTime(1 * time.Minute)
 	db.SetConnMaxLifetime(3 * time.Minute)
 
 	return db.PingContext(ctx)
