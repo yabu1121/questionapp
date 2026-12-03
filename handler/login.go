@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -77,7 +76,7 @@ func Login(db *sql.DB, logger *slog.Logger) http.HandlerFunc {
 			return
 		}
 
-		checkQuery := `select id, hashed_password from users where email = ?`
+		checkQuery := `select id, hashed_password from users where email = ? and hashed_password is not null`
 
 		var userID int64
 		var hashedPassword string
@@ -103,36 +102,12 @@ func Login(db *sql.DB, logger *slog.Logger) http.HandlerFunc {
 			return
 		}
 
-		rawToken, tokenHash, err := generateSessionTokens()
-		if err != nil {
-			logger.ErrorContext(r.Context(), "failed to generate session token", "user_id", userID, "error", err)
-			http.Error(w, "internal server error", http.StatusInternalServerError)
-			return
-		}
-
-		validTime := 72 * time.Hour
-		expiresAt := time.Now().UTC().Add(validTime)
-		query := `insert into sessions (token_hash, user_id, expires_at) values (?, ?, ?)`
-
-		_, err = db.ExecContext(r.Context(), query, tokenHash[:], userID, expiresAt)
-		if err != nil {
+		if err := startSession(r.Context(), db, w, userID, loginSessionDuration); err != nil {
 			logger.ErrorContext(r.Context(), "failed to create login session", "user_id", userID, "error", err)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
 
-		cookie := http.Cookie{
-			Name:     "questionnaire_session",
-			Value:    rawToken,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   !isDevelopment(),
-			SameSite: http.SameSiteLaxMode,
-			Expires:  expiresAt,
-			MaxAge:   int(validTime.Seconds()),
-		}
-
-		http.SetCookie(w, &cookie)
 		logger.InfoContext(r.Context(), "user logged in", "user_id", userID)
 		w.WriteHeader(http.StatusNoContent)
 	}

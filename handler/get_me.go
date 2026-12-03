@@ -14,9 +14,15 @@ type getMeResponse struct {
 	Name        string  `json:"name"`
 	DisplayName string  `json:"display_name"`
 	Handle      string  `json:"handle"`
-	Email       string  `json:"email"`
+	Email       *string `json:"email"`
 	Bio         *string `json:"bio"`
 	AvatarURL   *string `json:"avatar_url"`
+
+	BirthYear        *int    `json:"birth_year"`
+	BirthMonth       *int    `json:"birth_month"`
+	Prefecture       *int    `json:"prefecture"`
+	Gender           *string `json:"gender"`
+	ProfileCompleted bool    `json:"profile_completed"`
 }
 
 func GetMe(db *sql.DB, logger *slog.Logger) http.HandlerFunc {
@@ -36,7 +42,12 @@ func GetMe(db *sql.DB, logger *slog.Logger) http.HandlerFunc {
 				handle,
 				email,
 				bio,
-				avatar_url
+				avatar_url,
+				birth_year,
+				birth_month,
+				prefecture,
+				gender,
+				profile_completed_at is not null
 			from users
 			where id = ?
 		`
@@ -50,6 +61,11 @@ func GetMe(db *sql.DB, logger *slog.Logger) http.HandlerFunc {
 			&user.Email,
 			&user.Bio,
 			&user.AvatarURL,
+			&user.BirthYear,
+			&user.BirthMonth,
+			&user.Prefecture,
+			&user.Gender,
+			&user.ProfileCompleted,
 		)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
