@@ -3,18 +3,18 @@ package main
 import (
 	"context"
 	"errors"
-	"jev/config"
-	"jev/internal/database"
-	"jev/internal/httpapi"
-	"jev/internal/observability"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"questionapp/config"
+	"questionapp/internal/database"
+	"questionapp/internal/httpapi"
+	"questionapp/internal/observability"
 	"syscall"
 	"time"
 
-	applog "jev/internal/logger"
+	applog "questionapp/internal/logger"
 )
 
 func main() {

@@ -4,11 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"jev/config"
-	"jev/middleware"
-	"jev/model"
 	"log/slog"
 	"net/http"
+	"questionapp/config"
+	"questionapp/middleware"
+	"questionapp/model"
 
 	"github.com/go-sql-driver/mysql"
 )

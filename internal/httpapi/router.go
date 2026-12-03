@@ -2,10 +2,10 @@ package httpapi
 
 import (
 	"database/sql"
-	"jev/handler"
-	"jev/middleware"
 	"log/slog"
 	"net/http"
+	"questionapp/handler"
+	"questionapp/middleware"
 )
 
 func NewRouter(db *sql.DB, logger *slog.Logger) http.Handler {

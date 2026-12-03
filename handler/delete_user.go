@@ -2,9 +2,9 @@ package handler
 
 import (
 	"database/sql"
-	"jev/middleware"
 	"log/slog"
 	"net/http"
+	"questionapp/middleware"
 )
 
 func DeleteUser(db *sql.DB, logger *slog.Logger) http.HandlerFunc {

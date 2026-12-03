@@ -3,9 +3,9 @@ package handler
 import (
 	"database/sql"
 	"encoding/json"
-	"jev/model"
 	"log/slog"
 	"net/http"
+	"questionapp/model"
 	"strconv"
 	"strings"
 )

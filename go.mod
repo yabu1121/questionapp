@@ -1,4 +1,4 @@
-module jev
+module questionapp
 
 go 1.27
 
