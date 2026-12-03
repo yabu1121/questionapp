@@ -23,6 +23,8 @@ const MaxUpsertUserNotificationSettingRequestBodyBytes = 1 << 20
 const MaxUpsertUserSettingRequestBodyBytes = 1 << 20
 
 const MaxLoginRequestBodyBytes = 1 << 20
+const MaxPutMeProfileRequestBodyBytes = 1 << 20
+const MaxCreateEmailLoginRequestBodyBytes = 1 << 20
 
 type Config struct {
 	AppEnv       string

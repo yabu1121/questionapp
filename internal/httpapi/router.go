@@ -15,6 +15,7 @@ func NewRouter(db *sql.DB, logger *slog.Logger) http.Handler {
 	mux.HandleFunc("POST /v1/auth/login", handler.Login(db, logger))
 	mux.HandleFunc("POST /v1/auth/logout", handler.Logout(db, logger))
 	mux.HandleFunc("POST /v1/auth/signup", handler.Signup(db, logger))
+	mux.HandleFunc("POST /v1/auth/anonymous", handler.CreateAnonymousSession(db, logger))
 
 	mux.HandleFunc("GET /health", handler.Health)
 	mux.HandleFunc("GET /v1/users/{user_id}", handler.GetUser(db, logger))
@@ -35,6 +36,8 @@ func NewRouter(db *sql.DB, logger *slog.Logger) http.Handler {
 
 	// -- auth middleware --
 	mux.HandleFunc("GET /v1/me", middleware.Authenticate(db, logger, handler.GetMe(db, logger)))
+	mux.HandleFunc("PUT /v1/me/profile", middleware.Authenticate(db, logger, handler.PutMeProfile(db, logger)))
+	mux.HandleFunc("POST /v1/me/email-login", middleware.Authenticate(db, logger, handler.CreateEmailLogin(db, logger)))
 	mux.HandleFunc("GET /v1/me/likes", middleware.Authenticate(db, logger, handler.GetUserLikes(db, logger)))
 	mux.HandleFunc("GET /v1/me/setting", middleware.Authenticate(db, logger, handler.GetUserSetting(db, logger)))
 	mux.HandleFunc("GET /v1/me/notification-settings", middleware.Authenticate(db, logger, handler.GetUserNotificationSetting(db, logger)))
