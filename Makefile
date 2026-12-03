@@ -1,10 +1,10 @@
-MYSQL_DSN ?= mysql://root:password@tcp(127.0.0.1:3306)/jev?multiStatements=true
+MYSQL_DSN ?= mysql://root:password@tcp(127.0.0.1:3306)/questionapp?multiStatements=true
 MYSQL_ROOT_PASSWORD ?= password
-MYSQL_DATABASE ?= jev
+MYSQL_DATABASE ?= questionapp
 
 ENV_FILE ?= .env
-API_BIN ?= /tmp/jev-api
-API_PID_FILE ?= /tmp/jev-api.pid
+API_BIN ?= /tmp/questionapp-api
+API_PID_FILE ?= /tmp/questionapp-api.pid
 
 ifneq (,$(wildcard $(ENV_FILE)))
 include $(ENV_FILE)
