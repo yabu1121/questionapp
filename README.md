@@ -62,35 +62,45 @@
 | 言語 | GET | `/v1/languages` | |
 | | POST | `/v1/languages` | |
 
-リクエストの例は `doc/http/` にある。
+リクエストの例は `backend/doc/http/` にある。
 
 ## 構成
 
 ```
-cmd/api/            エントリーポイント
-config/             環境変数の読み込み
-handler/            HTTP ハンドラー
-middleware/         認証
-model/              リクエスト・レスポンスの型
-internal/database/  DB 接続、RDS の TLS 設定
-internal/httpapi/   ルーティング
-internal/logger/    slog の設定
-db/migrations/      マイグレーション（golang-migrate）
-db/seeds/           開発用のデータ
-doc/http/           リクエストの例
-infra/              AWS の Terraform
+backend/                    Go の API
+  cmd/api/                  エントリーポイント
+  config/                   環境変数の読み込み
+  handler/                  HTTP ハンドラー
+  middleware/               認証
+  model/                    リクエスト・レスポンスの型
+  internal/database/        DB 接続、RDS の TLS 設定
+  internal/httpapi/         ルーティング
+  internal/logger/          slog の設定
+  db/migrations/            マイグレーション（golang-migrate）
+  db/seeds/                 開発用のデータ
+  doc/http/                 リクエストの例
+  Dockerfile
+frontend/                   画面（Vite + React + TypeScript）
+infra/                      AWS の Terraform
+loadtest/                   k6 の負荷試験
+compose.yaml・Makefile      ローカルで MySQL・API・画面を動かす
 ```
 
 ## ローカルで動かす
 
-必要なもの：Docker、Go、[golang-migrate](https://github.com/golang-migrate/migrate)
+必要なもの：Docker、Go、Node.js、[golang-migrate](https://github.com/golang-migrate/migrate)
 
 ```bash
-cp .env.example .env   # DEV_DB_* を埋める
-make up                # MySQL を起動してマイグレーション
-make seed              # 開発用のデータを入れる
-make api               # API を起動（:8080）
+cp .env.example .env              # DEV_DB_* を埋める
+make up                           # MySQL を起動してマイグレーション
+make seed                         # 開発用のデータを入れる
+make api                          # API を起動（:8080）
+
+npm --prefix frontend install     # 初回だけ
+make web                          # 画面を起動（http://localhost:5173）
 ```
+
+画面の開発サーバーは `/v1` を `:8080` に転送する。詳しくは `frontend/README.md`。
 
 `APP_ENV=development` のときは `DEV_DB_*` を読み、TLS なしで接続する。それ以外のときは `DB_*` を読み、RDS の証明書を検証して接続する。
 
@@ -145,7 +155,7 @@ terraform -chdir=infra apply
 # 2. イメージを ECR に push する
 URL=$(terraform -chdir=infra output -raw ecr_repository_url)
 aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin "${URL%%/*}"
-docker build -t "${URL}:latest" .
+docker build -t "${URL}:latest" backend
 docker push "${URL}:latest"
 
 # 3. 新しいイメージでタスクを入れ替える
@@ -163,7 +173,7 @@ SECRET_ARN=$(aws rds describe-db-instances --region ap-southeast-2 --db-instance
   --query 'DBInstances[0].MasterUserSecret.SecretArn' --output text)
 DB_PASS=$(aws secretsmanager get-secret-value --region ap-southeast-2 --secret-id "$SECRET_ARN" \
   --query SecretString --output text | jq -r '.password | @uri')
-migrate -path db/migrations \
+migrate -path backend/db/migrations \
   -database "mysql://admin:${DB_PASS}@tcp(127.0.0.1:13306)/questionapp?tls=skip-verify&multiStatements=true" up
 
 # 5. 確かめる
@@ -181,7 +191,7 @@ terraform -chdir=infra destroy
 
 最初は `tls=true` で接続していたが、ECS 上で `x509: certificate signed by unknown authority` が出て起動できなかった。RDS の証明書は AWS 独自の認証局が発行していて、コンテナがその認証局を知らないため。
 
-AWS が配布している CA バンドルを `go:embed` でバイナリに埋め込み、`mysql.RegisterTLSConfig` で `rds` という名前で登録して、DSN を `tls=rds` にした（`internal/database/tls.go`）。`tls=skip-verify` なら動くが、接続先が本物の RDS かを確かめられなくなるので選ばなかった。
+AWS が配布している CA バンドルを `go:embed` でバイナリに埋め込み、`mysql.RegisterTLSConfig` で `rds` という名前で登録して、DSN を `tls=rds` にした（`backend/internal/database/tls.go`）。`tls=skip-verify` なら動くが、接続先が本物の RDS かを確かめられなくなるので選ばなかった。
 
 ### DB のパスワードをファイルに書かない
 
