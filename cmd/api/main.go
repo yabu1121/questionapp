@@ -26,6 +26,11 @@ func main() {
 
 	logger := applog.New()
 
+	if err := database.RegisterRDSTLS(); err != nil {
+		logger.Error("failed to register RDS TLS config", "error", err)
+		return
+	}
+
 	db, err := database.NewDB(cfg.DBDSN)
 	if err != nil {
 		logger.Error("failed to open database", "error", err)
