@@ -8,17 +8,23 @@ API_PID_FILE ?= /tmp/jev-api.pid
 
 ifneq (,$(wildcard $(ENV_FILE)))
 include $(ENV_FILE)
-export DB_DSN
+export DB_HOST DB_PORT DB_USERNAME DB_PASSWORD DB_DATABASE
+export DEV_DB_HOST DEV_DB_PORT DEV_DB_USERNAME DEV_DB_PASSWORD DEV_DB_DATABASE
 export APP_ENV
 export API_ADDRESS
 export PPROF_ADDRESS
 endif
 
-.PHONY: up down reset db-down db-logs migrate-down migrate-version seed api
+PRODUCTION_MYSQL_DSN ?= mysql://$(DB_USERNAME):$(DB_PASSWORD)@tcp($(DB_HOST):$(DB_PORT))/$(DB_DATABASE)?tls=true&multiStatements=true&tidb_skip_isolation_level_check=1
+
+.PHONY: up migrate-production-up down reset db-down db-logs migrate-down migrate-version seed api
 
 up:
 	docker compose up -d --wait mysql
 	migrate -path db/migrations -database '$(MYSQL_DSN)' up
+
+migrate-production-up:
+	@migrate -path db/migrations -database '$(PRODUCTION_MYSQL_DSN)' up
 
 down:
 	@if [ -f "$(API_PID_FILE)" ]; then \
@@ -53,7 +59,6 @@ seed:
 	docker compose exec -T mysql mysql --default-character-set=utf8mb4 -uroot -p'$(MYSQL_ROOT_PASSWORD)' '$(MYSQL_DATABASE)' < db/seeds/development.sql
 
 api:
-	@test -n "$(DB_DSN)" || (echo "DB_DSN is not set in $(ENV_FILE)" >&2; exit 1)
 	@if [ -f "$(API_PID_FILE)" ]; then \
 		pid="$$(cat "$(API_PID_FILE)")"; \
 		if kill -0 "$$pid" 2>/dev/null; then \
