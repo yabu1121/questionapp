@@ -1,11 +1,68 @@
 # questionapp
 
-アンケートを作って投票・コメント・いいねができる API。Go の標準ライブラリ（`net/http`・`database/sql`）と MySQL で書いている。
+アンケートを作って投票・コメント・いいねができる SNS のバックエンド API。Go の標準ライブラリ（`net/http`・`database/sql`）と MySQL で書いている。
 
-- エンドポイントは 38（認証、アンケート、選択肢、投票、コメント、いいね、フォロー、ユーザー設定）
-- セッション認証
-- 投票の重複は DB の一意制約で止め、アプリは重複エラー（1062）を 409 に変換する
-- グレースフルシャットダウン、構造化ログ（slog の JSON）、開発時の pprof
+## なぜ作ったか
+
+データ工学研究室でデータの重要性を学ぶと同時に、最近 YouTube や X で質問（アンケート）機能がよく使われているのを見ていた。でも、その結果だけ見ても、傾向や情報の結びつきがわからないのが勿体無いと思い、情報を結びつけられる SNS を作っている。
+
+今は、結びつけられる形で保存するところまで。分析の機能はこれから。
+
+## 技術の選び方
+
+- **Go**：バックエンドの負荷的なパフォーマンス改善に、初心者が一番アプローチしやすい言語だと感じた（ドキュメントが充実している）
+- **ORM なし**：SQL をしっかり書いた方が可読性がよく、SQL をもとに考えておけば次の開発にも生きる
+- **セッション認証**：簡易的に原理を理解できるため
+- **投票の重複**：DB の一意制約で止め、アプリは重複エラー（1062）を 409 に変換する。先に SELECT で確かめる方式だと、同時に押されたときにすり抜けるため
+- **トランザクション**：複数のテーブルに書き込みが走り、整合性を保つ必要がある部分（アンケート＋選択肢の作成、投票＋回答項目の作成、コメントの作成）
+- そのほか、グレースフルシャットダウン、構造化ログ（slog の JSON）、開発時の pprof
+
+## エンドポイント
+
+全部で 38。🔒 はログインが必要（セッション）。
+
+| 分類 | メソッド | パス | |
+|---|---|---|---|
+| ヘルスチェック | GET | `/health` | |
+| 認証 | POST | `/v1/auth/signup` | |
+| | POST | `/v1/auth/login` | |
+| | POST | `/v1/auth/logout` | |
+| アンケート | GET | `/v1/questionnaires` | |
+| | GET | `/v1/questionnaires/{questionnaire_id}` | |
+| | GET | `/v1/questionnaires/{questionnaire_id}/choices` | |
+| | GET | `/v1/questionnaires/{questionnaire_id}/results` | |
+| | POST | `/v1/questionnaires/{status}` | 🔒 |
+| | PATCH | `/v1/me/questionnaires/{questionnaire_id}/status` | 🔒 |
+| | DELETE | `/v1/me/questionnaires/{questionnaire_id}` | 🔒 |
+| 投票 | GET | `/v1/questionnaires/{questionnaire_id}/vote` | 🔒 |
+| | POST | `/v1/questionnaires/{questionnaire_id}/vote` | 🔒 |
+| コメント | GET | `/v1/questionnaires/{questionnaire_id}/comments` | |
+| | POST | `/v1/questionnaires/{questionnaire_id}/comments` | 🔒 |
+| | DELETE | `/v1/me/comments/{comment_id}` | 🔒 |
+| いいね | GET | `/v1/questionnaires/{questionnaire_id}/likes` | |
+| | GET | `/v1/questionnaires/{questionnaire_id}/likes/count` | |
+| | POST | `/v1/questionnaires/{questionnaire_id}/likes` | 🔒 |
+| | DELETE | `/v1/questionnaires/{questionnaire_id}/likes` | 🔒 |
+| ユーザー | GET | `/v1/users/{user_id}` | |
+| | GET | `/v1/users/{user_id}/questionnaires` | |
+| | GET | `/v1/users/{user_id}/comments` | |
+| フォロー | GET | `/v1/users/{user_id}/following` | |
+| | GET | `/v1/users/{user_id}/followers` | |
+| | POST | `/v1/me/follows` | 🔒 |
+| | DELETE | `/v1/me/follows/{following_id}` | 🔒 |
+| 自分 | GET | `/v1/me` | 🔒 |
+| | PATCH | `/v1/me` | 🔒 |
+| | DELETE | `/v1/me` | 🔒 |
+| | GET | `/v1/me/likes` | 🔒 |
+| 設定 | GET | `/v1/me/setting` | 🔒 |
+| | PUT | `/v1/me/setting` | 🔒 |
+| | PATCH | `/v1/me/setting` | 🔒 |
+| | GET | `/v1/me/notification-settings` | 🔒 |
+| | PUT | `/v1/me/notification-settings/{channel}` | 🔒 |
+| 言語 | GET | `/v1/languages` | |
+| | POST | `/v1/languages` | |
+
+リクエストの例は `doc/http/` にある。
 
 ## 構成
 
@@ -37,7 +94,7 @@ make api               # API を起動（:8080）
 
 `APP_ENV=development` のときは `DEV_DB_*` を読み、TLS なしで接続する。それ以外のときは `DB_*` を読み、RDS の証明書を検証して接続する。
 
-## AWS
+## デプロイ（AWS）
 
 リージョンは ap-southeast-2。検証用なので、使う日だけ apply して、終わったら destroy する。
 
@@ -77,7 +134,9 @@ make api               # API を起動（:8080）
 | デプロイ | 手元で build・push | GitHub Actions |
 | マイグレーション | 踏み台から手で流す | CI か ECS の単発タスクで流す |
 
-### 立ち上げ方
+### デプロイの手順
+
+必要なもの：Terraform、AWS CLI、Session Manager プラグイン、Docker、golang-migrate、jq
 
 ```bash
 # 1. インフラを作る（RDS の作成に 5〜10 分かかる）
