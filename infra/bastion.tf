@@ -40,7 +40,7 @@ data "aws_ssm_parameter" "al2023_arm64" {
 
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ssm_parameter.al2023_arm64.value
-  instance_type               = "t4g.nano"
+  instance_type               = "t4g.micro"
   subnet_id                   = aws_subnet.public[0].id
   associate_public_ip_address = true
   vpc_security_group_ids      = [aws_security_group.bastion.id]
