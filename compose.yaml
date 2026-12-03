@@ -1,18 +1,18 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: jev-mysql
+    container_name: questionapp-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-jev}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-questionapp}
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
     volumes:
-      - jev_mysql_data:/var/lib/mysql
+      - questionapp_mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
       interval: 5s
@@ -21,4 +21,4 @@ services:
       start_period: 20s
 
 volumes:
-  jev_mysql_data:
+  questionapp_mysql_data:

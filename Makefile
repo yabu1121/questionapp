@@ -1,10 +1,10 @@
-MYSQL_DSN ?= mysql://root:password@tcp(127.0.0.1:3306)/jev?multiStatements=true
+MYSQL_DSN ?= mysql://root:password@tcp(127.0.0.1:3306)/questionapp?multiStatements=true
 MYSQL_ROOT_PASSWORD ?= password
-MYSQL_DATABASE ?= jev
+MYSQL_DATABASE ?= questionapp
 
 ENV_FILE ?= .env
-API_BIN ?= /tmp/jev-api
-API_PID_FILE ?= /tmp/jev-api.pid
+API_BIN ?= /tmp/questionapp-api
+API_PID_FILE ?= /tmp/questionapp-api.pid
 
 ifneq (,$(wildcard $(ENV_FILE)))
 include $(ENV_FILE)
@@ -17,14 +17,14 @@ endif
 
 PRODUCTION_MYSQL_DSN ?= mysql://$(DB_USERNAME):$(DB_PASSWORD)@tcp($(DB_HOST):$(DB_PORT))/$(DB_DATABASE)?tls=true&multiStatements=true&tidb_skip_isolation_level_check=1
 
-.PHONY: up migrate-production-up down reset db-down db-logs migrate-down migrate-version seed api
+.PHONY: up migrate-production-up down reset db-down db-logs migrate-down migrate-version seed api web
 
 up:
 	docker compose up -d --wait mysql
-	migrate -path db/migrations -database '$(MYSQL_DSN)' up
+	migrate -path backend/db/migrations -database '$(MYSQL_DSN)' up
 
 migrate-production-up:
-	@migrate -path db/migrations -database '$(PRODUCTION_MYSQL_DSN)' up
+	@migrate -path backend/db/migrations -database '$(PRODUCTION_MYSQL_DSN)' up
 
 down:
 	@if [ -f "$(API_PID_FILE)" ]; then \
@@ -50,13 +50,13 @@ db-logs:
 	docker compose logs -f mysql
 
 migrate-down:
-	migrate -path db/migrations -database '$(MYSQL_DSN)' down 1
+	migrate -path backend/db/migrations -database '$(MYSQL_DSN)' down 1
 
 migrate-version:
-	migrate -path db/migrations -database '$(MYSQL_DSN)' version
+	migrate -path backend/db/migrations -database '$(MYSQL_DSN)' version
 
 seed:
-	docker compose exec -T mysql mysql --default-character-set=utf8mb4 -uroot -p'$(MYSQL_ROOT_PASSWORD)' '$(MYSQL_DATABASE)' < db/seeds/development.sql
+	docker compose exec -T mysql mysql --default-character-set=utf8mb4 -uroot -p'$(MYSQL_ROOT_PASSWORD)' '$(MYSQL_DATABASE)' < backend/db/seeds/development.sql
 
 api:
 	@if [ -f "$(API_PID_FILE)" ]; then \
@@ -68,7 +68,7 @@ api:
 		fi; \
 		rm -f "$(API_PID_FILE)"; \
 	fi
-	@go build -o "$(API_BIN)" ./cmd/api
+	@go build -C backend -o "$(API_BIN)" ./cmd/api
 	@set -e; \
 	"$(API_BIN)" & pid=$$!; \
 	echo "$$pid" > "$(API_PID_FILE)"; \
@@ -82,3 +82,6 @@ query:
 		-uroot \
 		-p'$(MYSQL_ROOT_PASSWORD)' \
 		'$(MYSQL_DATABASE)'
+
+web:
+	npm --prefix frontend run dev
