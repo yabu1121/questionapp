@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 )
@@ -33,19 +34,47 @@ type Config struct {
 
 func Load() (Config, error) {
 	appEnv := os.Getenv("APP_ENV")
-	dbDSN := os.Getenv("DB_DSN")
+	var dbDSN string
 	apiAddress := os.Getenv("API_ADDRESS")
 	pprofAddress := os.Getenv("PPROF_ADDRESS")
 	isDevelop := appEnv == "development"
 
-	if strings.TrimSpace(dbDSN) == "" {
-		return Config{}, errors.New("DB_DSN is required")
+	var username, password, host, port, database string
+	tls := "rds"
+
+	if isDevelop {
+		tls = "false"
+		username = os.Getenv("DEV_DB_USERNAME")
+		password = os.Getenv("DEV_DB_PASSWORD")
+		host = os.Getenv("DEV_DB_HOST")
+		port = os.Getenv("DEV_DB_PORT")
+		database = os.Getenv("DEV_DB_DATABASE")
+	} else {
+		username = os.Getenv("DB_USERNAME")
+		password = os.Getenv("DB_PASSWORD")
+		host = os.Getenv("DB_HOST")
+		port = os.Getenv("DB_PORT")
+		database = os.Getenv("DB_DATABASE")
+
 	}
+	dbDSN = fmt.Sprintf(
+		"%s:%s@tcp(%s:%s)/%s?tls=%s&parseTime=true",
+		username,
+		password,
+		host,
+		port,
+		database,
+		tls,
+	)
+
 	if strings.TrimSpace(apiAddress) == "" {
 		return Config{}, errors.New("API_ADDRESS is required")
 	}
 	if isDevelop && strings.TrimSpace(pprofAddress) == "" {
 		return Config{}, errors.New("PPROF_ADDRESS is required in development")
+	}
+	if username == "" || password == "" || host == "" || port == "" || database == "" {
+		return Config{}, errors.New("database configuration is incomplete")
 	}
 
 	cfg := Config{
