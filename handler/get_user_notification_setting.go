@@ -3,10 +3,10 @@ package handler
 import (
 	"database/sql"
 	"encoding/json"
-	"jev/middleware"
-	"jev/model"
 	"log/slog"
 	"net/http"
+	"questionapp/middleware"
+	"questionapp/model"
 )
 
 type getUserNotificationSettingResponse struct {

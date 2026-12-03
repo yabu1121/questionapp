@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     GOOS=linux \
     go build \
     -trimpath \
-    -o /out/jev-api \
+    -o /out/questionapp-api \
     ./cmd/api
 
 
@@ -25,11 +25,11 @@ FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 WORKDIR /app
 
 COPY --from=builder --chown=nonroot:nonroot \
-    /out/jev-api \
-    /app/jev-api
+    /out/questionapp-api \
+    /app/questionapp-api
 
 EXPOSE 8080
 
 USER nonroot:nonroot
 
-ENTRYPOINT ["/app/jev-api"]
+ENTRYPOINT ["/app/questionapp-api"]

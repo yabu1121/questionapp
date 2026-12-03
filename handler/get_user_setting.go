@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"jev/middleware"
-	"jev/model"
 	"log/slog"
 	"net/http"
+	"questionapp/middleware"
+	"questionapp/model"
 )
 
 type getUserSettingResponse struct {
